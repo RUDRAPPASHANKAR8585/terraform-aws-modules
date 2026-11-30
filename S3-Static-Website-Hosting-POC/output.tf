@@ -78,35 +78,69 @@ output "bucket_tags" {
 
 
 
-# Web ACL details
+# --------------------------------------------------
+# WAF Outputs
+# --------------------------------------------------
+
 output "web_acl_id" {
-  description = "ID of the created AWS WAF Web ACL."
-  value       = module.waf.web_acl_id
+  description = "ID of the custom or default WAF Web ACL."
+
+  value = (
+    local.create_custom_waf
+    ? module.waf[0].web_acl_id
+    : local.create_default_waf
+    ? aws_wafv2_web_acl.default[0].id
+    : null
+  )
 }
 
 output "web_acl_arn" {
-  description = "ARN of the created AWS WAF Web ACL."
-  value       = module.waf.web_acl_arn
+  description = "ARN of the selected WAF Web ACL."
+
+  value = local.selected_waf_web_acl_arn
 }
 
 output "web_acl_name" {
-  description = "Name of the created AWS WAF Web ACL."
-  value       = module.waf.web_acl_name
+  description = "Name of the selected WAF Web ACL."
+
+  value = (
+    local.create_custom_waf
+    ? module.waf[0].web_acl_name
+    : local.create_default_waf
+    ? aws_wafv2_web_acl.default[0].name
+    : null
+  )
 }
 
 output "web_acl_capacity" {
-  description = "WCU capacity consumed by the Web ACL."
-  value       = module.waf.web_acl_capacity
+  description = "WCU capacity of the custom WAF Web ACL."
+
+  value = (
+    local.create_custom_waf
+    ? module.waf[0].web_acl_capacity
+    : null
+  )
 }
+
 
 # Application configuration
 output "application_configuration" {
-  description = "Application categories and focus configured for the Web ACL."
-  value       = module.waf.application_configuration
+  description = "Custom WAF application configuration."
+
+  value = (
+    local.create_custom_waf
+    ? module.waf[0].application_configuration
+    : null
+  )
 }
 
 # IP set details
 output "ip_set_arns" {
-  description = "ARNs of IP sets associated with the WAF Web ACL."
-  value       = module.waf.ip_set_arns
+  description = "Custom WAF IP set ARNs."
+
+  value = (
+    local.create_custom_waf
+    ? module.waf[0].ip_set_arns
+    : null
+  )
 }

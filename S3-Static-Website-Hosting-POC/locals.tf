@@ -32,11 +32,17 @@ data "aws_kinesis_firehose_delivery_stream" "logging" {
   name = var.cloudfront_existing_firehose_stream_name
 }
 
+
 # --------------------------------------------------
-# CloudFront Logging Configuration
+# Root Module Locals
 # --------------------------------------------------
 
 locals {
+
+  # ------------------------------------------------
+  # CloudFront Logging Configuration
+  # ------------------------------------------------
+
   cloudfront_logging = {
     legacy = (
       var.cloudfront_enable_logging &&
@@ -72,4 +78,56 @@ locals {
       } : null
     } : null
   }
+
+
+  # ------------------------------------------------
+  # CloudFront Pricing Configuration
+  # ------------------------------------------------
+
+  cloudfront_pricing_model = try(
+    var.pricing.model,
+    "PAY_AS_YOU_GO"
+  )
+
+  cloudfront_plan_tier = try(
+    var.pricing.flat_rate.plan_tier,
+    null
+  )
+
+  cloudfront_selected_plan = (
+    local.cloudfront_pricing_model == "FLAT_RATE"
+    ? local.cloudfront_plan_tier
+    : "PAY_AS_YOU_GO"
+  )
+
+
+  # ------------------------------------------------
+  # WAF Creation Strategy
+  # ------------------------------------------------
+
+  # Create existing custom WAF only when requested
+  create_custom_waf = var.waf_enabled
+
+  # Create baseline WAF when flat-rate pricing is
+  # selected and custom WAF is disabled
+  create_default_waf = (
+    local.cloudfront_pricing_model == "FLAT_RATE" &&
+    !var.waf_enabled
+  )
+
+  # CloudFront must use a Web ACL for every flat-rate plan
+  selected_waf_enabled = (
+    local.create_custom_waf ||
+    local.create_default_waf
+  )
+
+  # Select the correct Web ACL ARN
+  selected_waf_web_acl_arn = (
+    local.create_custom_waf
+    ? module.waf[0].web_acl_arn
+    : local.create_default_waf
+    ? aws_wafv2_web_acl.default[0].arn
+    : null
+  )
+
 }

@@ -1,8 +1,9 @@
+/*
 #################################
 # S3
 #################################
 
-s3_bucket_region = "ap-southeast-2"
+s3_bucket_region = "eu-west-1"
 
 bucket_name = "s3-static-website-novartis"
 
@@ -114,8 +115,93 @@ enable_country_allowlist = false
 # CLOUDFRONT
 # --------------------------------------------------
 
+
 pricing = {
   model = "PAY_AS_YOU_GO"
+}
+
+
+ pricing = {
+   model = "FLAT_RATE"
+
+   flat_rate = {
+     plan_tier     = "FREE"
+     approval_mode = "IMMEDIATE"
+     usage_level   = "DEFAULT"
+   }
+}
+distribution_enabled = true
+distribution_comment = "CloudFront static website distribution"
+
+price_class     = "PriceClass_All"
+http_version    = "http2and3"
+is_ipv6_enabled = true
+
+use_default_certificate  = true
+minimum_protocol_version = "TLSv1.2_2021"
+default_root_object      = "index.html"
+
+# WAF
+waf_enabled     = local.selected_waf_enabled
+waf_web_acl_arn = local.selected_waf_web_acl_arn
+
+tags = {
+  Environment = "POC"
+  ManagedBy   = "Terraform"
+  Project     = "CloudFront-Module"
+}
+
+*/
+
+
+
+#################################
+# S3
+#################################
+
+s3_bucket_region = "eu-west-1"
+
+bucket_name = "s3-static-website-novartis"
+
+environment = "POC"
+project     = "NOVARTIS"
+application = "S3"
+
+additional_tags = {}
+
+bucket_key_enabled = true
+enable_versioning  = true
+
+object_ownership = "BucketOwnerEnforced"
+
+block_public_acls       = true
+ignore_public_acls      = true
+block_public_policy     = true
+restrict_public_buckets = true
+
+static_website_type    = null
+website_index_document = null
+website_error_document = null
+redirect_host_name     = null
+redirect_protocol      = null
+
+enable_transfer_acceleration = false
+enable_requester_pays        = false
+enable_object_lock           = false
+
+
+#################################
+# CLOUDFRONT
+#################################
+
+pricing = {
+  model = "FLAT_RATE"
+
+  flat_rate = {
+    plan_tier     = "FREE"
+    approval_mode = "IMMEDIATE"
+    usage_level   = "DEFAULT"
+  }
 }
 
 distribution_enabled = true
@@ -129,12 +215,11 @@ use_default_certificate  = true
 minimum_protocol_version = "TLSv1.2_2021"
 default_root_object      = "index.html"
 
-waf_enabled = true
+# Custom WAF disabled
+waf_enabled = false
 
 tags = {
   Environment = "POC"
   ManagedBy   = "Terraform"
   Project     = "CloudFront-Module"
 }
-
-

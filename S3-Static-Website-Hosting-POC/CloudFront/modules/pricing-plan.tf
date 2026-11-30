@@ -11,7 +11,11 @@ resource "aws_pricingplanmanager_subscription" "cloudfront" {
   ]
 
   approval_mode = var.pricing.flat_rate.approval_mode
-  usage_level   = var.pricing.flat_rate.usage_level
+  usage_level = (
+    var.pricing.flat_rate.usage_level == "DEFAULT"
+    ? null
+    : var.pricing.flat_rate.usage_level
+  )
 
   lifecycle {
     precondition {

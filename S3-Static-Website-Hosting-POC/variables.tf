@@ -125,7 +125,7 @@ variable "cloudfront_functions" {
 variable "waf_enabled" {
   description = "Whether to associate an existing AWS WAFv2 Web ACL with the CloudFront distribution."
   type        = bool
-  default     = null
+  default     = false
 }
 
 variable "waf_web_acl_arn" {
@@ -725,13 +725,9 @@ variable "waf_region" {
 }
 
 variable "waf_name" {
-  description = "Name of the AWS WAF Web ACL."
+  description = "Name of the custom WAF Web ACL."
   type        = string
-
-  validation {
-    condition     = can(regex("^[a-zA-Z0-9-]+$", var.waf_name)) && length(var.waf_name) <= 128
-    error_message = "WAF name must contain only letters, numbers, and hyphens, with a maximum length of 128 characters."
-  }
+  default     = "terraform-custom-waf"
 }
 
 variable "waf_description" {
@@ -751,45 +747,55 @@ variable "scope" {
   }
 }
 
+
+
 variable "app_categories" {
   description = "Select one or more application categories from the AWS WAF protection-pack wizard."
 
-  type = set(string)
+  type    = set(string)
+  default = []
 
   validation {
     condition = (
-      length(var.app_categories) > 0 &&
-      alltrue([
-        for category in var.app_categories :
-        contains([
-          "Content & publishing systems",
-          "E-commerce & transaction platforms",
-          "Enterprise & business applications",
-          "API & integration services",
-          "Media & file processing",
-          "Other"
-        ], category)
-      ])
+      !var.waf_enabled ||
+      (
+        length(var.app_categories) > 0 &&
+        alltrue([
+          for category in var.app_categories :
+          contains([
+            "Content & publishing systems",
+            "E-commerce & transaction platforms",
+            "Enterprise & business applications",
+            "API & integration services",
+            "Media & file processing",
+            "Other"
+          ], category)
+        ])
+      )
     )
 
-    error_message = "Select at least one valid application category from the supported AWS WAF application categories."
+    error_message = "When custom WAF is enabled, select at least one valid application category."
   }
 }
+
+
 
 variable "app_focus" {
   description = "Select the application traffic focus: BOTH, API, or WEB."
 
-  type = string
+  type    = string
+  default = "WEB"
 
   validation {
-    condition = contains(
-      ["BOTH", "API", "WEB"],
-      var.app_focus
+    condition = (
+      !var.waf_enabled ||
+      contains(["BOTH", "API", "WEB"], var.app_focus)
     )
 
-    error_message = "Valid app_focus values are BOTH, API, or WEB."
+    error_message = "When custom WAF is enabled, valid app_focus values are BOTH, API, or WEB."
   }
 }
+
 
 variable "default_action" {
   description = "Default action when no WAF rule matches."
@@ -940,19 +946,26 @@ variable "ip_rule_priorities" {
 
 
 
+
 variable "protection_mode" {
   description = "Select the initial AWS WAF protection package."
-  type        = string
+
+  type    = string
+  default = "RECOMMENDED"
 
   validation {
-    condition = contains(
-      ["RECOMMENDED", "ESSENTIAL"],
-      var.protection_mode
+    condition = (
+      !var.waf_enabled ||
+      contains(
+        ["RECOMMENDED", "ESSENTIAL"],
+        var.protection_mode
+      )
     )
 
-    error_message = "Valid protection modes are RECOMMENDED or ESSENTIAL. CUSTOM is deferred to a future phase."
+    error_message = "When custom WAF is enabled, protection_mode must be RECOMMENDED or ESSENTIAL."
   }
 }
+
 
 variable "protection_rule_action_mode" {
   description = "Use the protection package's recommended rule actions or put applicable rules into COUNT mode."

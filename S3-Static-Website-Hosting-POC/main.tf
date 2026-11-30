@@ -61,6 +61,8 @@ module "s3" {
 module "waf" {
   source = "./WAF/modules"
 
+  count = local.create_custom_waf ? 1 : 0
+
   providers = {
     aws = aws.waf
   }
@@ -136,6 +138,80 @@ module "waf" {
 }
 
 
+# --------------------------------------------------
+# Default AWS Managed WAF
+# FREE / PRO / Other Flat-Rate Plans
+# --------------------------------------------------
+
+resource "aws_wafv2_web_acl" "default" {
+  provider = aws.waf
+
+  count = local.create_default_waf ? 1 : 0
+
+  name        = "${var.bucket_name}-default-waf"
+  description = "Default AWS Managed protections for CloudFront flat-rate plan"
+  scope       = "CLOUDFRONT"
+
+  default_action {
+    allow {}
+  }
+
+  # AWS Managed Common Rule Set
+  rule {
+    name     = "AWSManagedRulesCommonRuleSet"
+    priority = 1
+
+    override_action {
+      none {}
+    }
+
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesCommonRuleSet"
+        vendor_name = "AWS"
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      sampled_requests_enabled   = true
+      metric_name                = "CommonRuleSet"
+    }
+  }
+
+  # Amazon IP Reputation List
+  rule {
+    name     = "AWSManagedRulesAmazonIpReputationList"
+    priority = 2
+
+    override_action {
+      none {}
+    }
+
+    statement {
+      managed_rule_group_statement {
+        name        = "AWSManagedRulesAmazonIpReputationList"
+        vendor_name = "AWS"
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      sampled_requests_enabled   = true
+      metric_name                = "AmazonIpReputation"
+    }
+  }
+
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    sampled_requests_enabled   = true
+    metric_name                = "${var.bucket_name}-default-waf"
+  }
+
+  tags = var.tags
+}
+
+
 
 module "cloudfront" {
   source = "./CloudFront/modules"
@@ -200,8 +276,9 @@ module "cloudfront" {
   cloudfront_logging   = local.cloudfront_logging
 
   # WAF
-  waf_enabled     = var.waf_enabled
-  waf_web_acl_arn = module.waf.web_acl_arn
+  # WAF
+  waf_enabled     = local.selected_waf_enabled
+  waf_web_acl_arn = local.selected_waf_web_acl_arn
 
   # Tags
   tags = var.tags

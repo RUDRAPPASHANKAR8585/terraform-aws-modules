@@ -1362,3 +1362,8 @@ variable "waf_mode" {
     error_message = "Set waf_enabled = false when waf_mode is FREE_DEFAULT. The custom WAF module is not used in this mode."
   }
 }
+
+variable "existing_ip_set_arn" {
+  description = "ARN of the existing AWS WAF IP set"
+  type        = string
+}

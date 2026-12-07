@@ -232,6 +232,26 @@ resource "aws_wafv2_web_acl" "default" {
     metric_name                = "${var.bucket_name}-default-waf"
   }
 
+  rule {
+  name     = "aws-mw-poc"
+  priority = 4
+
+  action {
+    allow {}
+  }
+
+  statement {
+    ip_set_reference_statement {
+      arn = var.existing_ip_set_arn
+    }
+  }
+
+  visibility_config {
+    cloudwatch_metrics_enabled = true
+    sampled_requests_enabled   = true
+    metric_name                = "aws-mw-poc"
+  }
+
   tags = var.tags
 }
 
